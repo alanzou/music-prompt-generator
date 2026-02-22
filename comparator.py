@@ -100,6 +100,7 @@ def _spectral_centroid_correlation(
 def _tempo_match(
     y1: np.ndarray, y2: np.ndarray, sr: int,
 ) -> dict:
+    import librosa.feature.rhythm
     tempo1 = float(librosa.feature.rhythm.tempo(y=y1, sr=sr)[0])
     tempo2 = float(librosa.feature.rhythm.tempo(y=y2, sr=sr)[0])
 
