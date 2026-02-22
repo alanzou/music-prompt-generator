@@ -53,12 +53,42 @@ def _parse_response(raw: str) -> dict:
     if not json_match:
         raise ValueError("No JSON object found in Gemini response")
 
+    raw_json = json_match.group()
+
     try:
-        data = json.loads(json_match.group())
+        data = json.loads(raw_json, strict=False)
+    except json.JSONDecodeError:
+        pass
+    else:
+        return _apply_defaults(data)
+
+    try:
+        data = json.loads(_escape_json_newlines(raw_json))
     except json.JSONDecodeError as e:
         raise ValueError(f"Invalid JSON in response: {e}")
 
     return _apply_defaults(data)
+
+
+def _escape_json_newlines(raw: str) -> str:
+    in_string = False
+    escaped = []
+    i = 0
+    while i < len(raw):
+        ch = raw[i]
+        if ch == '"' and (i == 0 or raw[i - 1] != '\\'):
+            in_string = not in_string
+            escaped.append(ch)
+        elif in_string and ch == '\n':
+            escaped.append('\\n')
+        elif in_string and ch == '\r':
+            escaped.append('\\r')
+        elif in_string and ch == '\t':
+            escaped.append('\\t')
+        else:
+            escaped.append(ch)
+        i += 1
+    return ''.join(escaped)
 
 
 def _strip_markdown_fences(text: str) -> str:

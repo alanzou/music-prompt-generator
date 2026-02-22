@@ -17,3 +17,9 @@ prompts/*.json
 
 # Screenshots from failed runs
 screenshots/
+
+# Browser profile (contains session data)
+.browser_profile/
+
+# Generated audio output
+output/
