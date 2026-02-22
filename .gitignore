@@ -1,0 +1,19 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Temporary audio files
+tmp/
+
+# Keep prompts dir but ignore generated outputs
+prompts/*.json
+
+# Screenshots from failed runs
+screenshots/
