@@ -175,20 +175,27 @@ def _invoke_generate(
 ) -> dict:
     env = {**os.environ, "ACESTEP_PATH": str(cwd)}
 
+    proc = subprocess.Popen(
+        [str(python_path), str(script_path), *cli_args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        cwd=str(cwd),
+        env=env,
+    )
     try:
-        result = subprocess.run(
-            [str(python_path), str(script_path), *cli_args],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            cwd=str(cwd),
-            env=env,
-        )
+        stdout, stderr = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
         raise TimeoutError(
             f"Generation timed out after {timeout}s. "
             f"Try reducing duration or increasing --timeout."
         )
+
+    result = subprocess.CompletedProcess(
+        proc.args, proc.returncode, stdout, stderr,
+    )
 
     if result.returncode != 0:
         stderr = result.stderr.strip()

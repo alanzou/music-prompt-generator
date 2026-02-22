@@ -26,7 +26,7 @@ def cli():
     parser.add_argument(
         "--chrome-profile",
         default=None,
-        help="Path to Chrome user data directory (default: system default)",
+        help="Path to browser user data directory (default: .browser_profile/)",
     )
     parser.add_argument(
         "--timeout",
