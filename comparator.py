@@ -4,7 +4,6 @@ from pathlib import Path
 import librosa
 import numpy as np
 from scipy.spatial.distance import cosine
-from scipy.stats import pearsonr
 
 METRIC_WEIGHTS = {
     "mfcc": 0.3,
@@ -26,15 +25,13 @@ def compare_audio(
 
     mfcc_sim = _mfcc_similarity(y_orig, y_gen, sr)
     chroma_sim = _chroma_similarity(y_orig, y_gen, sr)
-    spectral_corr = _spectral_centroid_correlation(y_orig, y_gen, sr)
+    spectral_sim = _spectral_centroid_similarity(y_orig, y_gen, sr)
     tempo_result = _tempo_match(y_orig, y_gen, sr)
-
-    spectral_normalized = max(0.0, spectral_corr)
 
     overall = (
         METRIC_WEIGHTS["mfcc"] * mfcc_sim
         + METRIC_WEIGHTS["chroma"] * chroma_sim
-        + METRIC_WEIGHTS["spectral_centroid"] * spectral_normalized
+        + METRIC_WEIGHTS["spectral_centroid"] * spectral_sim
         + METRIC_WEIGHTS["tempo"] * tempo_result["score"]
     )
 
@@ -44,7 +41,7 @@ def compare_audio(
         "metrics": {
             "mfcc_similarity": round(mfcc_sim, 4),
             "chroma_similarity": round(chroma_sim, 4),
-            "spectral_centroid_correlation": round(spectral_corr, 4),
+            "spectral_centroid_similarity": round(spectral_sim, 4),
             "tempo_original": round(tempo_result["tempo_original"], 1),
             "tempo_generated": round(tempo_result["tempo_generated"], 1),
             "tempo_match": round(tempo_result["score"], 4),
@@ -83,18 +80,20 @@ def _chroma_similarity(y1: np.ndarray, y2: np.ndarray, sr: int) -> float:
     return float(max(0.0, 1.0 - dist))
 
 
-def _spectral_centroid_correlation(
+def _spectral_centroid_similarity(
     y1: np.ndarray, y2: np.ndarray, sr: int,
 ) -> float:
     sc1 = librosa.feature.spectral_centroid(y=y1, sr=sr)[0]
     sc2 = librosa.feature.spectral_centroid(y=y2, sr=sr)[0]
 
-    min_len = min(len(sc1), len(sc2))
-    if min_len < 10:
-        return 0.0
+    mean1 = float(np.mean(sc1))
+    mean2 = float(np.mean(sc2))
 
-    corr, _ = pearsonr(sc1[:min_len], sc2[:min_len])
-    return float(corr) if not np.isnan(corr) else 0.0
+    max_val = max(mean1, mean2)
+    if max_val == 0:
+        return 1.0
+
+    return float(1.0 - abs(mean1 - mean2) / max_val)
 
 
 def _tempo_match(
@@ -115,10 +114,10 @@ def _tempo_match(
 
 
 def _interpret_score(score: float) -> str:
-    if score >= 0.8:
+    if score >= 0.9:
         return "Very similar -- strong stylistic match"
-    if score >= 0.6:
-        return "Moderately similar -- shares key characteristics"
-    if score >= 0.4:
+    if score >= 0.75:
+        return "Similar -- shares key characteristics"
+    if score >= 0.5:
         return "Somewhat similar -- partial overlap"
     return "Low similarity -- significant divergence"
