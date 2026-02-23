@@ -27,7 +27,10 @@ def analyze_audio(
             browser = pw.chromium.connect_over_cdp(cdp_url, timeout=10000)
             ctx = browser.contexts[0] if browser.contexts else browser.new_context()
             page = ctx.new_page()
-            return _run_gemini_analysis(page, audio_file, timeout)
+            try:
+                return _run_gemini_analysis(page, audio_file, timeout)
+            finally:
+                page.close()
 
         profile_path = chrome_profile or str(PROFILE_DIR)
         _clean_stale_locks(Path(profile_path))

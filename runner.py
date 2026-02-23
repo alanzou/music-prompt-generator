@@ -116,13 +116,11 @@ def _find_generate_script(acestep_dir: Path) -> Path:
 
 
 def _format_key_scale(key: str) -> str:
-    """'Bb major' -> 'Bb Major'"""
     parts = key.strip().split()
     return " ".join(p.capitalize() for p in parts)
 
 
 def _format_time_signature(ts: str) -> str:
-    """'4/4' -> '4' (numerator only for ACE-Step CLI)"""
     return ts.split("/")[0].strip()
 
 
